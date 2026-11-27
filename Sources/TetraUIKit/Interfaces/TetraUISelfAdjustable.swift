@@ -57,9 +57,9 @@ public extension TetraUISelfAdjustable {
     updateWith valuePublisher: AnyPublisher<T, Never>? = nil,
     animationDuration: TimeInterval? = nil
   ) -> Self {
-    guard let this = self as? ViewType,
-          animationDuration != .nan,
-          value as? Double != .nan else {
+    guard let this = self as? ViewType else { return self }
+    if let doubleValue = value as? Double,
+       !doubleValue.isFinite || doubleValue.isNaN {
       return self
     }
     this[keyPath: keyPath] = value
@@ -67,8 +67,11 @@ public extension TetraUISelfAdjustable {
       valuePublisher?
         .receive(on: DispatchQueue.main)
         .sink(receiveValue: { [weak this] value in
-          guard value as? Double != .nan else { return }
-          if let duration = animationDuration {
+          if let doubleValue = value as? Double,
+             !doubleValue.isFinite || doubleValue.isNaN {
+            return
+          }
+          if let duration = animationDuration, duration.isFinite, !duration.isNaN {
             UIView.animate(withDuration: duration) {
               this?[keyPath: keyPath] = value
             }
