@@ -130,28 +130,32 @@ public extension TetraUIConstraintCompatible {
     guard type.isCompatible(with: toType), let other = other else { return self }
 
     let constraint: NSLayoutConstraint?
-    switch type {
-    case .centerY, .firstBaseline, .lastBaseline, .top, .bottom:
-      constraint = Self.makeConstraint(
-        firstAnchor: yAnchor(forType: type),
-        secondAnchor: other.yAnchor(forType: toType),
-        offset: offset,
-        relation: relation
-      )
-    case .centerX, .leading, .trailing:
-      constraint = Self.makeConstraint(
-        firstAnchor: xAnchor(forType: type),
-        secondAnchor: other.xAnchor(forType: toType),
-        offset: offset,
-        relation: relation
-      )
+    if offset.isFinite, !offset.isNaN {
+      switch type {
+      case .centerY, .firstBaseline, .lastBaseline, .top, .bottom:
+        constraint = Self.makeConstraint(
+          firstAnchor: yAnchor(forType: type),
+          secondAnchor: other.yAnchor(forType: toType),
+          offset: offset,
+          relation: relation
+        )
+      case .centerX, .leading, .trailing:
+        constraint = Self.makeConstraint(
+          firstAnchor: xAnchor(forType: type),
+          secondAnchor: other.xAnchor(forType: toType),
+          offset: offset,
+          relation: relation
+        )
+      }
+    } else {
+      constraint = nil
     }
 
     addConstraints { constraint }
 
     if let offsetPublisher = offsetPublisher, let view = self as? TetraUIViewCancellable {
       offsetPublisher.sink { [weak constraint] offset in
-        guard offset != .infinity && offset != -.infinity && offset != .nan else { return}
+        guard offset.isFinite, !offset.isNaN else { return }
         constraint?.constant = offset
       }.store(in: &view.viewCancellables)
     }
